@@ -33,7 +33,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write   # commit the refreshed catalogue to main
+  contents: write   # push a review branch; main requires a human-merged PR
 
 # Deliberately NOT the `pages` group: this job never deploys, so it must not
 # queue behind (or hold up) a deployment. It only needs to not overlap itself.
@@ -48,6 +48,7 @@ jobs:
       - name: Checkout main
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
+          persist-credentials: false
           ref: main
 
       - name: Setup Node
@@ -59,7 +60,9 @@ jobs:
         # Fails the run on any integrity gate, leaving the previous seed intact.
         run: node scripts/mirror-catalogue.mjs
 
-      - name: Commit the refreshed catalogue
+      - name: Propose the refreshed catalogue
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
 
@@ -72,24 +75,19 @@ jobs:
           fi
 
           GENERATED=$(jq -r '.generatedAt' data/manifest.json)
-          # No [skip ci], unlike the retired seed sync: static.yml no longer
-          # overlays a data branch at deploy time, so this commit is the only
-          # thing that refreshes the copy the live site serves as its fallback.
           git commit -q -m "data: mirror published catalogue ${GENERATED}"
 
-          # main is busy rarely, but never lose the race to a concurrent push.
-          for attempt in 1 2 3; do
-            if git push origin HEAD:main; then
-              echo "Catalogue mirrored to ${GENERATED}."
-              exit 0
-            fi
-            echo "push rejected — rebasing on main and retrying (${attempt}/3)"
-            git fetch origin main
-            if ! git rebase origin/main; then
-              git rebase --abort || true
-              echo "Mirror conflicts with a concurrent change to data/ — skipping this run."
-              exit 1
-            fi
-          done
-          echo "Could not push the catalogue after 3 attempts."
-          exit 1
+          # A unique branch avoids force-pushes and preserves earlier proposals.
+          # Scope authentication to this push; never persist it in .git/config.
+          branch="catalogue/mirror-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          git -c credential.helper= -c 'credential.helper=!gh auth git-credential' \
+            push origin "HEAD:refs/heads/${branch}"
+
+          # Actions cannot create PRs under this repository's token policy.
+          # A maintainer opens the PR, which also triggers the required tests.
+          compare="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/compare/main...${branch}?expand=1"
+          {
+            echo "### Catalogue ready for review"
+            echo "[Open a pull request](${compare}) for catalogue ${GENERATED}."
+            echo "A repository admin must merge after the required checks pass."
+          } >> "$GITHUB_STEP_SUMMARY"
