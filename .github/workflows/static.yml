@@ -3,8 +3,8 @@
 # The committed data/ is deployed as-is. It is the app's *fallback* catalogue:
 # src/data.js fetches from the orbit-data service first and only reads these
 # files when that origin is unreachable. mirror-catalogue.yml refreshes them
-# weekly from the published tree, and its commit lands on main, so the deploy it
-# triggers is what ships the refreshed copy.
+# weekly from the published tree onto a review branch. A maintainer opens and
+# merges its pull request; that merge deploys the refreshed copy.
 #
 # This used to overlay data/ from an orphan `enrichment-data` branch, because a
 # second build pipeline in this repo published fresher data than the committed
@@ -42,6 +42,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
       - name: Setup Pages
         uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
       - name: Upload artifact

@@ -66,6 +66,14 @@ the solar ephemeris. CI runs them on every push and pull request.
 3. Open a pull request describing what changed and why. Screenshots or a short
    clip are very welcome for visual changes.
 
+### Catalogue refreshes
+
+The weekly **Mirror published catalogue** workflow pushes a unique
+`catalogue/mirror-…` branch and puts an **Open a pull request** link in its run
+summary when the data changes. Open that PR to run the required tests, then
+merge it as a repository admin. The workflow token cannot open or merge PRs;
+the default branch requires checks and a human merge.
+
 ## Reporting bugs and ideas
 
 Use the issue templates under **Issues → New issue**. For anything
