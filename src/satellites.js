@@ -291,7 +291,9 @@ export class SatelliteField {
     this.marker.visible = true;
 
     // Throttle the expensive orbit/track/footprint rebuild to ~3 Hz.
-    if (date.getTime() - this._lastOverlayUpdate > 330) {
+    // Simulated time, so it can run backwards (NOW, or a negative skip). Without
+    // the abs() the overlays froze until the clock passed the old time again.
+    if (Math.abs(date.getTime() - this._lastOverlayUpdate) > 330) {
       this._lastOverlayUpdate = date.getTime();
       this._rebuildOrbit(satrec, date, periodMin);
       this._rebuildGroundTrack(satrec, date, periodMin);
