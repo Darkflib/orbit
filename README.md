@@ -174,6 +174,8 @@ scheduled CelesTrak OMM fetch ──► Orbit Data static mirror
   selection (raycasting), and the orbit / ground-track / footprint overlays.
 - **`src/scene.js`** — renderer, camera, `OrbitControls`, the Earth (custom
   day/night shader), atmosphere, clouds, and starfield.
+- **`src/follow.js`** — the follow camera: carries the camera round with the
+  selected satellite and keeps it outside the globe. Pure maths, unit tested.
 - **`src/utils.js`** — coordinate conversions (ECEF↔scene, lat/lon↔scene), an
   approximate Sun-direction model, and formatting helpers.
 - **`src/main.js`** — the simulation clock, the render loop, and all UI wiring.
