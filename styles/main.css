@@ -26,6 +26,13 @@
 
 * { box-sizing: border-box; }
 
+/* Form controls do not inherit the page font by default; browsers give them
+   their own (Arial, on a Mac). */
+button, input, select { font-family: inherit; }
+
+/* Secondary text. Declared early so component rules can still override it. */
+.subtle { color: var(--subtle); }
+
 html, body {
   margin: 0;
   height: 100%;
@@ -431,7 +438,7 @@ body.mode-sky #sky-section { display: block; }
   margin: 0 0 12px;
   font-size: 12px;
   line-height: 1.5;
-  color: var(--muted);
+  color: var(--subtle);
 }
 .sky-look {
   display: grid;
@@ -443,7 +450,7 @@ body.mode-sky #sky-section { display: block; }
   font-size: 10px;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--muted);
+  color: var(--subtle);
 }
 .sky-look dd {
   margin: 2px 0 0;
@@ -456,7 +463,7 @@ body.mode-sky #sky-section { display: block; }
   gap: 6px;
   margin-bottom: 12px;
   font-size: 11px;
-  color: var(--muted);
+  color: var(--subtle);
 }
 .sky-legend span { display: flex; align-items: center; gap: 7px; }
 .sky-legend .dot-star,
@@ -470,8 +477,13 @@ body.mode-sky #sky-section { display: block; }
 }
 .sky-legend .dot-star { background: #ffffff; }
 .sky-legend .dot-body { background: #ffd24a; }
-.sky-legend .dot-sat { background: #38f5c8; }
-.sky-legend .dot-sat-dim { background: #38f5c8; opacity: 0.32; }
+/* Satellites keep their layer colour in the sky, so the key shows several of
+   them (from LAYERS in constants.js) rather than any single one. */
+.sky-legend .dot-sat,
+.sky-legend .dot-sat-dim {
+  background: conic-gradient(#38bdf8 0 25%, #facc15 0 50%, #f472b6 0 75%, #34d399 0);
+}
+.sky-legend .dot-sat-dim { opacity: 0.32; }
 .sky-check {
   display: flex;
   align-items: center;
