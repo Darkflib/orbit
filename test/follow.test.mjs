@@ -73,6 +73,17 @@ test('rotateBetween turns one direction into the other and keeps lengths', () =>
   near(rotateBetween(V(0, 1, 0), V(0, 1, 0), V(0, -1, 0)), V(0, -1, 0));
 });
 
+test('nearly opposite directions still turn about their own axis', () => {
+  // Both directions are in the XZ plane, so the turn is about Y and must leave
+  // the Y part of an off-axis offset alone, however close to opposite they are.
+  for (const deg of [179, 179.9, 179.95, 179.9999, 179.9999999]) {
+    const a = deg * DEG2RAD;
+    const to = V(Math.cos(a), 0, Math.sin(a));
+    const v = rotateBetween(V(2, 1, 0), V(1, 0, 0), to);
+    near(v, V(2 * to.x, 1, 2 * to.z), 1e-6);
+  }
+});
+
 test('limitAngle leaves allowed vectors alone and handles the exact opposite', () => {
   const v = V(1, 1, 0);
   assert.equal(limitAngle(v, V(1, 0, 0), 60 * DEG2RAD), false);

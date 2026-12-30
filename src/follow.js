@@ -48,21 +48,23 @@ export function rotateBetween(v, from, to) {
   const tx = to.x / lt, ty = to.y / lt, tz = to.z / lt;
   const c = fx * tx + fy * ty + fz * tz;
 
-  if (c < -0.999999) {
-    // Opposite directions: every perpendicular axis is equally short.
-    const a = perpendicular(fx, fy, fz);
-    const k = 2 * (a.x * v.x + a.y * v.y + a.z * v.z);
-    v.x = a.x * k - v.x; v.y = a.y * k - v.y; v.z = a.z * k - v.z;
-    return v;
+  // The axis is the cross product, whose length is the sine of the angle. It
+  // only vanishes when the directions are the same, where any axis will do, or
+  // exactly opposite, where every perpendicular axis is equally short.
+  let ax = fy * tz - fz * ty, ay = fz * tx - fx * tz, az = fx * ty - fy * tx;
+  const s = Math.hypot(ax, ay, az);
+  if (s > 1e-12) {
+    ax /= s; ay /= s; az /= s;
+  } else {
+    ({ x: ax, y: ay, z: az } = perpendicular(fx, fy, fz));
   }
 
-  // Rodrigues, with the unnormalised axis from x to (length sin θ).
-  const ax = fy * tz - fz * ty, ay = fz * tx - fx * tz, az = fx * ty - fy * tx;
-  const k = (ax * v.x + ay * v.y + az * v.z) / (1 + c);
+  // Rodrigues' rotation formula.
   const { x, y, z } = v;
-  v.x = x * c + (ay * z - az * y) + ax * k;
-  v.y = y * c + (az * x - ax * z) + ay * k;
-  v.z = z * c + (ax * y - ay * x) + az * k;
+  const k = (ax * x + ay * y + az * z) * (1 - c);
+  v.x = x * c + (ay * z - az * y) * s + ax * k;
+  v.y = y * c + (az * x - ax * z) * s + ay * k;
+  v.z = z * c + (ax * y - ay * x) * s + az * k;
   return v;
 }
 
