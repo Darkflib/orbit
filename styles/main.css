@@ -378,21 +378,29 @@ html, body {
 #clock-utc { font-size: 0.85rem; }
 .clock .subtle { font-size: 0.72rem; }
 
-/* ---------- Toast ---------- */
+/* ---------- Toast ----------
+   Neutral by default: most messages are news (a new version, older data in
+   use), not failures. Red is kept for something that did not load. */
 .toast {
   position: fixed;
   bottom: 78px;
   left: 50%;
   transform: translateX(-50%);
-  background: rgba(120, 24, 24, 0.92);
-  border: 1px solid var(--danger);
-  color: #fff;
+  background: var(--panel-solid);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  color: var(--text);
   padding: 10px 16px;
   border-radius: 10px;
   font-size: 0.84rem;
   max-width: 520px;
   z-index: 40;
   box-shadow: var(--shadow);
+}
+
+.toast.error {
+  background: rgba(120, 24, 24, 0.92);
+  border-color: var(--danger);
+  color: #fff;
 }
 
 .hidden { display: none !important; }
