@@ -5,6 +5,7 @@
 // ---------------------------------------------------------------------------
 import * as THREE from 'three';
 import { createScene } from './scene.js';
+import { createFollowCamera } from './follow.js';
 import { SatelliteField } from './satellites.js';
 import { fetchLayers, fetchDecaying } from './gp.js';
 import { fetchDataJson } from './data.js';
@@ -70,6 +71,7 @@ const ORIGIN = new THREE.Vector3(0, 0, 0);
 
 let activeLayers = LAYERS.filter((l) => l.default);
 let followSelected = false;
+const followCamera = createFollowCamera();
 let gpFetchedAt = 0;
 let frames = 0;
 let fpsAnchor = performance.now();
@@ -470,12 +472,14 @@ function animate() {
     skyView.update(date, field, sunDir);
     skyView.render();
   } else {
-    if (followSelected && sel) {
-      controls.target.lerp(sel.scenePosition, 0.08);
-    } else {
+    const following = followSelected && sel
+      && followCamera.track(field.selected, sel.scenePosition, controls.target, camera.position);
+    if (!following) {
+      followCamera.release();
       controls.target.lerp(ORIGIN, 0.05);
     }
     controls.update();
+    if (followCamera.constrain(controls.target, camera.position)) camera.lookAt(controls.target);
     renderer.render(scene, camera);
   }
 
