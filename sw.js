@@ -51,6 +51,7 @@ const SHELL = [
   './src/data.js',
   './src/enrichment.js',
   './src/ephemeris.js',
+  './src/follow.js',
   './src/gp.js',
   './src/main.js',
   './src/passes.js',

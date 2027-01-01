@@ -5,6 +5,7 @@
 // ---------------------------------------------------------------------------
 import * as THREE from 'three';
 import { createScene } from './scene.js';
+import { createFollowCamera } from './follow.js';
 import { SatelliteField } from './satellites.js';
 import { fetchLayers, fetchDecaying } from './gp.js';
 import { fetchDataJson } from './data.js';
@@ -70,6 +71,7 @@ const ORIGIN = new THREE.Vector3(0, 0, 0);
 
 let activeLayers = LAYERS.filter((l) => l.default);
 let followSelected = false;
+const followCamera = createFollowCamera();
 let gpFetchedAt = 0;
 let frames = 0;
 let fpsAnchor = performance.now();
@@ -131,7 +133,7 @@ registerServiceWorker({
   onUpdateReady: (apply) => {
     // Sticky, and only applied when clicked: reloading out from under someone
     // tracking a pass would lose their selection and their place in time.
-    toast('A new version of Orbit is ready — tap to reload.', true);
+    toast('A new version of Orbit is ready — tap to reload.', { sticky: true });
     $('error-toast').onclick = apply;
   },
 });
@@ -154,7 +156,7 @@ async function loadData(layers, opts = {}) {
     if (stale) {
       toast('Using older GP data — showing the last known orbital elements.');
     } else if (errors.length) {
-      toast(`Some layers failed to load: ${errors.slice(0, 2).join('; ')}`);
+      toast(`Some layers failed to load: ${errors.slice(0, 2).join('; ')}`, { error: true });
     }
     hideLoading();
   } catch (err) {
@@ -168,7 +170,7 @@ async function loadData(layers, opts = {}) {
           + 'connection and it will keep working without one.'
         : `Could not load GP data: ${err.message}. The data services may be unreachable, or the `
           + `page is opened from file:// (serve it over http and retry).`,
-      true,
+      { sticky: true, error: true },
     );
     console.error(err);
   }
@@ -320,7 +322,10 @@ async function loadReentry(opts = {}) {
     hideLoading();
   } catch (err) {
     hideLoading();
-    toast(`Could not load decay data: ${err.message}. The data services may be unreachable.`, true);
+    toast(
+      `Could not load decay data: ${err.message}. The data services may be unreachable.`,
+      { sticky: true, error: true },
+    );
     console.error(err);
   }
 }
@@ -467,12 +472,14 @@ function animate() {
     skyView.update(date, field, sunDir);
     skyView.render();
   } else {
-    if (followSelected && sel) {
-      controls.target.lerp(sel.scenePosition, 0.08);
-    } else {
+    const following = followSelected && sel
+      && followCamera.track(field.selected, sel.scenePosition, controls.target, camera.position);
+    if (!following) {
+      followCamera.release();
       controls.target.lerp(ORIGIN, 0.05);
     }
     controls.update();
+    if (followCamera.constrain(controls.target, camera.position)) camera.lookAt(controls.target);
     renderer.render(scene, camera);
   }
 
@@ -738,7 +745,7 @@ function commitSearch(i = searchActive < 0 ? 0 : searchActive) {
   // Nothing to select in 3D: the object is not in the field, and if it has no
   // element set it never can be. Its catalogue record carries the explanation.
   showCatalogueRecord(opt.norad, opt.name)
-    .catch((err) => toast(`Catalogue unavailable (${err.message})`));
+    .catch((err) => toast(`Catalogue unavailable (${err.message})`, { error: true }));
 }
 
 // Open the Catalogue browser on one object, from a search result. Filters are
@@ -1594,9 +1601,16 @@ function hideLoading() {
   $('loading').classList.add('gone');
 }
 let toastTimer = null;
-function toast(msg, sticky = false) {
+// `error` is for something that failed to load. Anything the app carries on
+// from (older data, a missing extra, an update) is a plain notice.
+//
+// The element keeps its old id although it is no longer only for errors: the
+// service worker can pair a new index.html with a cached main.js for one load,
+// and that main.js looks the id up to announce the update.
+function toast(msg, { sticky = false, error = false } = {}) {
   const el = $('error-toast');
   el.textContent = msg;
+  el.classList.toggle('error', error);
   el.classList.remove('hidden');
   clearTimeout(toastTimer);
   if (!sticky) toastTimer = setTimeout(() => el.classList.add('hidden'), 7000);

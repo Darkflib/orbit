@@ -1,5 +1,25 @@
 # Worklog — data enrichment & visibility
 
+## 2026-12-30 — Follow camera lost the satellite behind the Earth
+
+"Follow camera" moved only `controls.target`. The camera stayed where it was, so
+half of every orbit was spent looking at the globe with the satellite behind it.
+The zoom limit is also measured from the target, so with the target on a
+satellite the camera could be zoomed or dragged inside the Earth.
+
+`src/follow.js` now runs either side of `controls.update()`. Before it, the
+target moves with the satellite and the camera's offset is turned by the same
+angle about the Earth's centre, which keeps the user's drag and zoom and makes a
+time skip no different from any other frame. After it, the camera is held within
+an angle of the satellite's zenith that keeps the sight line clear of the globe,
+and never closer to the Earth's centre than `ZOOM_MIN_RADII`.
+
+The camera tracks the drawn position (the worker's buffer), not a fresher one
+computed on the main thread, so the satellite and the view cannot disagree.
+
+Known limit: OrbitControls keeps north up, so the view turns quickly as a
+near-polar satellite passes the pole.
+
 ## 2026-08-16 — Globe-view dots rendered out of focus on 1x displays
 
 Reported from a Qubes OS box running Firefox: in Sky view the dots are fine, in

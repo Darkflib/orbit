@@ -26,6 +26,13 @@
 
 * { box-sizing: border-box; }
 
+/* Form controls do not inherit the page font by default; browsers give them
+   their own (Arial, on a Mac). */
+button, input, select { font-family: inherit; }
+
+/* Secondary text. Declared early so component rules can still override it. */
+.subtle { color: var(--subtle); }
+
 html, body {
   margin: 0;
   height: 100%;
@@ -371,21 +378,29 @@ html, body {
 #clock-utc { font-size: 0.85rem; }
 .clock .subtle { font-size: 0.72rem; }
 
-/* ---------- Toast ---------- */
+/* ---------- Toast ----------
+   Neutral by default: most messages are news (a new version, older data in
+   use), not failures. Red is kept for something that did not load. */
 .toast {
   position: fixed;
   bottom: 78px;
   left: 50%;
   transform: translateX(-50%);
-  background: rgba(120, 24, 24, 0.92);
-  border: 1px solid var(--danger);
-  color: #fff;
+  background: var(--panel-solid);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  color: var(--text);
   padding: 10px 16px;
   border-radius: 10px;
   font-size: 0.84rem;
   max-width: 520px;
   z-index: 40;
   box-shadow: var(--shadow);
+}
+
+.toast.error {
+  background: rgba(120, 24, 24, 0.92);
+  border-color: var(--danger);
+  color: #fff;
 }
 
 .hidden { display: none !important; }
@@ -431,7 +446,7 @@ body.mode-sky #sky-section { display: block; }
   margin: 0 0 12px;
   font-size: 12px;
   line-height: 1.5;
-  color: var(--muted);
+  color: var(--subtle);
 }
 .sky-look {
   display: grid;
@@ -443,7 +458,7 @@ body.mode-sky #sky-section { display: block; }
   font-size: 10px;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--muted);
+  color: var(--subtle);
 }
 .sky-look dd {
   margin: 2px 0 0;
@@ -456,7 +471,7 @@ body.mode-sky #sky-section { display: block; }
   gap: 6px;
   margin-bottom: 12px;
   font-size: 11px;
-  color: var(--muted);
+  color: var(--subtle);
 }
 .sky-legend span { display: flex; align-items: center; gap: 7px; }
 .sky-legend .dot-star,
@@ -470,8 +485,13 @@ body.mode-sky #sky-section { display: block; }
 }
 .sky-legend .dot-star { background: #ffffff; }
 .sky-legend .dot-body { background: #ffd24a; }
-.sky-legend .dot-sat { background: #38f5c8; }
-.sky-legend .dot-sat-dim { background: #38f5c8; opacity: 0.32; }
+/* Satellites keep their layer colour in the sky, so the key shows several of
+   them (from LAYERS in constants.js) rather than any single one. */
+.sky-legend .dot-sat,
+.sky-legend .dot-sat-dim {
+  background: conic-gradient(#38bdf8 0 25%, #facc15 0 50%, #f472b6 0 75%, #34d399 0);
+}
+.sky-legend .dot-sat-dim { opacity: 0.32; }
 .sky-check {
   display: flex;
   align-items: center;
@@ -725,6 +745,17 @@ body.mode-sky #sky-section { display: block; }
   #clock-utc { font-size: 0.74rem; }
   .clock .subtle { font-size: 0.66rem; }
   .skip .field-label, .speed .field-label { display: none; }
+}
+
+/* The tabs, satellite count and location button need about 425px between them.
+   Below that the button, last in the row, was pushed off the right edge, and it
+   is the main way to set a location. The count goes instead: the Layers panel
+   already lists it per layer. */
+@media (max-width: 430px) {
+  #stat-sats { display: none; }
+}
+@media (max-width: 350px) {
+  .modeswitch button { padding: 5px 7px; }
 }
 
 /* ---------- Catalogue enrichment (selection panel) ---------- */
